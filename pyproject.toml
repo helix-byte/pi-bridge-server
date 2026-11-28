@@ -1,0 +1,9 @@
+[project]
+name = "pi-bridge-mcp"
+version = "0.1.0"
+description = "MCP server bridging Pi Agent into other agents."
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = [
+    "mcp>=2.3.0",
+]
