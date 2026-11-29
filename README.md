@@ -131,6 +131,16 @@ Installed 29 packages in 0.3s
 ```
 
 <details>
+<summary>使用 Windows 自带的 PowerShell 5.1</summary>
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+```
+
+脚本已兼容 5.1（自动设置 UTF-8 控制台编码并以无 BOM 写入 JSON）。
+</details>
+
+<details>
 <summary>手动配置（等价做法）</summary>
 
 ```powershell
@@ -243,6 +253,7 @@ pi --version
    缺失的项请先安装，并给出每条命令的输出。
 2. 把仓库克隆到合适的目录，进入仓库根目录。
 3. 执行：pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+   （若本机没有 pwsh，改用：powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1）
 4. 用 README.md「验证清单」逐条验证，并汇报每一步的实际输出。
 5. 完成后告诉我：仓库路径、.mcp.json 内容、5 项验证结果。
 6. 不要修改 server.py 与技能文件内容；不要提交 .mcp.json（它含本机绝对路径，已在 .gitignore 中）。
@@ -258,6 +269,7 @@ pi --version
 | Python 版本不匹配报错 | 本机无 3.12+ | `uv python install 3.12`，再执行 `uv sync` |
 | MCP 服务未出现在 Customizations 中 | 未以仓库根目录打开工作区，或 `.mcp.json` 不存在 | 确认 `.mcp.json` 在**工作区根**，然后 Reload Window |
 | `ask_pi` 返回 `WinError 193` | 命中了无扩展名的 Unix shim `pi` | 升级到本仓库最新 `server.py`（已按 PATHEXT 顺序解析） |
+| 用 PowerShell 5.1 执行脚本报语法错误 | `.ps1` 文件编码缺少 BOM，5.1 会按 ANSI 解析中文 | 本仓库 `setup.ps1` 已保存为 **UTF-8 with BOM**；若自行编辑请保持该编码 |
 | `ask_pi` 返回乱码 | 子进程输出编码非 UTF-8 | 本仓库 `server.py` 已显式 `encoding="utf-8"` |
 | `pi` 命令找不到 | 未安装或未加入 PATH | `npm install -g @earendil-works/pi-coding-agent` 后重开终端 |
 | 长任务超时 | `ask_pi` 默认 300 秒 | 拆分任务；或按需调整 [`server.py`](./server.py) 中的 `timeout` |
@@ -287,7 +299,7 @@ pi --version
 ├── .github/
 │   └── agents/Pi_Delegator.agent.md      # 只调用 ask_pi 的委派子代理
 ├── scripts/
-│   └── setup.ps1                         # 环境自检 + 生成 .mcp.json + uv sync
+│   └── setup.ps1                         # 环境自检 + 生成 .mcp.json + uv sync（UTF-8 with BOM）
 ├── .gitignore
 ├── .mcp.json.example                     # MCP 配置模板（含占位符）
 ├── .python-version                       # 3.12
