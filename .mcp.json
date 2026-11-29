@@ -1,0 +1,13 @@
+{
+	"mcpServers": {
+		"pi-bridge": {
+			"type": "stdio",
+			"command": "uv",
+			"args": [
+				"run",
+				"python",
+				"D:\\Projects\\pi-bridge-mcp\\server.py"
+			]
+		}
+	}
+}
