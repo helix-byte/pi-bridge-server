@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Pi Bridge MCP 项目级环境一键配置脚本。
 
@@ -25,6 +25,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Windows PowerShell 5.1 默认控制台代码页非 UTF-8，中文提示会乱码
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+    try {
+        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+        $OutputEncoding = [System.Text.Encoding]::UTF8
+    }
+    catch {
+        # 重定向到文件等场景下设置控制台编码可能失败，忽略即可
+    }
+}
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $templatePath = Join-Path $repoRoot '.mcp.json.example'
@@ -139,7 +150,9 @@ if (Test-Path $targetPath) {
     }
 }
 
-Set-Content -Path $targetPath -Value $content -Encoding utf8 -NoNewline
+# 用 .NET 写入无 BOM 的 UTF-8，避免 Windows PowerShell 5.1 输出的 BOM 破坏 JSON
+[System.IO.File]::WriteAllText($targetPath, $content, [System.Text.UTF8Encoding]::new($false))
+
 Write-Host ("已生成: {0}" -f $targetPath) -ForegroundColor Green
 Write-Host ("  repoRoot : {0}" -f $repoRoot)
 Write-Host ("  server.py: {0}" -f $serverPath)
