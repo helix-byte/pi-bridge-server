@@ -5,8 +5,10 @@
 			"command": "uv",
 			"args": [
 				"run",
+				"--project",
+				"__REPO_ROOT__",
 				"python",
-				"D:\\Projects\\pi-bridge-mcp\\server.py"
+				"__SERVER_PY__"
 			]
 		}
 	}
