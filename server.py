@@ -1,9 +1,32 @@
 import subprocess
 import shutil
+import sys
 
 from mcp.server import MCPServer
 
 mcp = MCPServer("pi-bridge", version="1.0.0")
+
+
+def resolve_pi() -> str | None:
+    """解析 `pi` 命令的绝对路径。
+
+    Windows 上 npm 会同时安装 `pi`（Unix shim，无扩展名）与 `pi.cmd` / `pi.ps1`。
+    其中无扩展名的 `pi` 无法被 CreateProcess 执行（会抛 WinError 193），
+    因此必须按 PATHEXT 顺序优先选择可执行扩展名。
+    """
+    if sys.platform != "win32":
+        return shutil.which("pi")
+
+    for ext in (".exe", ".cmd", ".bat"):
+        found = shutil.which(f"pi{ext}")
+        if found:
+            return found
+
+    # 兜底：若 PATH 中只有 PowerShell 脚本，交给 pwsh 执行
+    ps1 = shutil.which("pi.ps1")
+    if ps1:
+        return ps1
+    return shutil.which("pi")
 
 
 @mcp.tool()
@@ -14,20 +37,22 @@ def ask_pi(prompt: str) -> str:
     Args:
         prompt: 要交给 Pi Agent 执行的完整提示词。
     """
-    # 1. 动态解析出 pi 的完整绝对路径
-    # 这一步帮你自动处理了 Windows 的 .cmd，以及 Mac/Linux 的环境变量
-    pi_path = shutil.which("pi")
-    
-    # 2. 防御性编程：如果 PATH 里真的没有，给出明确报错
+    pi_path = resolve_pi()
+
     if pi_path is None:
         return "错误：找不到 `pi` 命令。请确认 Pi 已安装并在系统的环境变量 PATH 中。"
 
+    command = [pi_path, "-p", prompt]
+    if pi_path.lower().endswith(".ps1"):
+        command = ["pwsh", "-NoProfile", "-File", pi_path, "-p", prompt]
+
     try:
-        # 3. 传入解析后的绝对路径
         result = subprocess.run(
-            [pi_path, "-p", prompt],
+            command,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=300,  # 根据 Pi 任务的典型耗时调整
         )
     except subprocess.TimeoutExpired:
@@ -36,7 +61,8 @@ def ask_pi(prompt: str) -> str:
         return f"错误：执行 Pi 时发生未知异常：{str(e)}"
 
     if result.returncode != 0:
-        return f"Pi 执行失败（退出码 {result.returncode}）：{result.stderr.strip()}"
+        detail = (result.stderr or result.stdout or "").strip()
+        return f"Pi 执行失败（退出码 {result.returncode}）：{detail}"
 
     return result.stdout.strip()
 

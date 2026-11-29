@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# 本机生成的 MCP 配置（由 .mcp.json.example 生成，含绝对路径，不入库）
+.mcp.json
